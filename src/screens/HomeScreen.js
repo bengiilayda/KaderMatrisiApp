@@ -10,14 +10,18 @@ import {
 } from 'react-native';
 import StarfieldBackground from '../components/StarfieldBackground';
 import { COLORS } from '../theme/colors';
+import { useAuth } from '../context/AuthContext';
 import { calculateDestinyMatrix } from '../utils/matrixCalculator';
 import { fetchDailyCosmicQuote } from '../utils/cosmicQuoteService';
 
-export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' }) {
+export default function HomeScreen({ navigation, userName }) {
+  const { user } = useAuth();
+  const displayName = (userName || user?.name || 'Misafir').trim() || 'Misafir';
+
   const [label, setLabel] = useState('');
-  const [day, setDay] = useState('05');
-  const [month, setMonth] = useState('01');
-  const [year, setYear] = useState('2005');
+  const [day, setDay] = useState('');
+  const [month, setMonth] = useState('');
+  const [year, setYear] = useState('');
   const [cosmicMessage, setCosmicMessage] = useState(
     'Bugün sezgilerinle mantığın arasındaki denge yeni bir kapı açabilir.'
   );
@@ -68,7 +72,7 @@ export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' })
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.headerTitle}>Kaderim</Text>
 
-        <Text style={styles.greeting}>Merhaba, {userName} ✨</Text>
+        <Text style={styles.greeting}>Merhaba, {displayName} ✨</Text>
         <Text style={styles.subtitle}>
           Doğum tarihini girerek Kader Matrisini hesapla.
         </Text>
@@ -100,7 +104,7 @@ export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' })
                 onChangeText={setDay}
                 keyboardType="number-pad"
                 maxLength={2}
-                placeholder="05"
+                placeholder="Örn: 05"
                 placeholderTextColor={COLORS.textMuted}
               />
             </View>
@@ -112,7 +116,7 @@ export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' })
                 onChangeText={setMonth}
                 keyboardType="number-pad"
                 maxLength={2}
-                placeholder="01"
+                placeholder="Örn: 01"
                 placeholderTextColor={COLORS.textMuted}
               />
             </View>
@@ -124,7 +128,7 @@ export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' })
                 onChangeText={setYear}
                 keyboardType="number-pad"
                 maxLength={4}
-                placeholder="2005"
+                placeholder="Örn: 2005"
                 placeholderTextColor={COLORS.textMuted}
               />
             </View>

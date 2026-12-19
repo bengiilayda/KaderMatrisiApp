@@ -20,6 +20,9 @@ const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function MainTabs() {
+  const { user } = useAuth();
+  const activeUserName = user?.name?.trim() || 'Misafir';
+
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -51,7 +54,9 @@ function MainTabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Kaderim' }} />
+      <Tab.Screen name="Home" options={{ title: 'Kaderim' }}>
+        {(props) => <HomeScreen {...props} userName={activeUserName} />}
+      </Tab.Screen>
       <Tab.Screen name="Library" component={LibraryScreen} options={{ title: 'Kütüphane' }} />
       <Tab.Screen name="Compatibility" component={CompatibilityScreen} options={{ title: 'Uyum' }} />
       <Tab.Screen name="History" component={HistoryScreen} options={{ title: 'Kayıtlar' }} />

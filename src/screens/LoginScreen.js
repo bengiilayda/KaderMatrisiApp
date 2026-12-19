@@ -18,15 +18,22 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
 
   const handleLogin = () => {
-    if (!name.trim() || !email.trim()) {
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!cleanName || !cleanEmail) {
       Alert.alert('Eksik Bilgi', 'Lütfen adınızı ve e-posta adresinizi girin.');
       return;
     }
-    if (!email.includes('@')) {
-      Alert.alert('Geçersiz E-posta', 'Lütfen geçerli bir e-posta adresi yazın.');
+    if (!emailRegex.test(cleanEmail)) {
+      Alert.alert(
+        'Geçersiz E-posta',
+        'Lütfen geçerli bir e-posta adresi yazın (ör. ad@gmail.com).'
+      );
       return;
     }
-    login(name, email);
+    login(cleanName, cleanEmail);
   };
 
   return (

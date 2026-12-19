@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Alert,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../theme/colors';
 import StarfieldBackground from '../components/StarfieldBackground';
 import MatrixChart from '../components/MatrixChart';
@@ -20,8 +19,7 @@ import {
   buildNodeExplanations,
   buildPersonalitySummary,
 } from '../utils/matrixCalculator';
-
-const STORAGE_KEY = '@kader_records';
+import { addHistoryItem } from '../utils/historyStorage';
 
 const TABS = [
   { key: 'genel', label: 'Genel' },
@@ -55,21 +53,17 @@ export default function ResultScreen({ route, navigation }) {
 
   const handleSave = async () => {
     try {
-      const existing = await AsyncStorage.getItem(STORAGE_KEY);
-      const list = existing ? JSON.parse(existing) : [];
-      const newRecord = {
-        id: Date.now().toString(),
+      await addHistoryItem({
         title,
         birthDate,
+        type: 'personal',
         note: '',
         matrix,
         createdAt: new Date().toLocaleDateString('tr-TR'),
-      };
-      list.unshift(newRecord);
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      });
       setSaved(true);
       Alert.alert('Kaydedildi ✨', 'Analiz "Kayıtlarım" listesine eklendi.');
-    } catch (error) {
+    } catch {
       Alert.alert('Hata', 'Kayıt sırasında bir sorun oluştu.');
     }
   };
@@ -201,8 +195,8 @@ export default function ResultScreen({ route, navigation }) {
             >
               <Text style={styles.boxHeader}>🌳 Soy Hatları (Erkek & Kadın Ata Mirası) ›</Text>
               <Text style={styles.boxText}>
-                • Erkek (Baba) Soy Hattı: <Text style={styles.highlight}>{matrix.fatherLineTotal} ({fatherInfo.name})</Text> — {fatherInfo.theme}{'\n'}
-                • Kadın (Anne) Soy Hattı: <Text style={styles.highlight}>{matrix.motherLineTotal} ({motherInfo.name})</Text> — {motherInfo.theme}
+                - Erkek (Baba) Soy Hattı: <Text style={styles.highlight}>{matrix.fatherLineTotal} ({fatherInfo.name})</Text> — {fatherInfo.theme}{'\n'}
+                - Kadın (Anne) Soy Hattı: <Text style={styles.highlight}>{matrix.motherLineTotal} ({motherInfo.name})</Text> — {motherInfo.theme}
               </Text>
               <View style={styles.pillRow}>
                 {[
@@ -253,7 +247,7 @@ export default function ResultScreen({ route, navigation }) {
           </View>
         )}
 
-        {/* 3. SEKME: ÇAKRALAR (DURUM ROZETİ + ZAYIFLIK BELİRTİSİ & ÖNERİ) */}
+        {/* 3. SEKME: ÇAKRALAR */}
         {activeTab === 'cakra' && (() => {
           const priorityChakras = matrix.chakras.filter((c) => c.status?.level === 'dikkat');
           return (

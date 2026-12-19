@@ -20,7 +20,8 @@ export async function addHistoryItem(item) {
       birthDate: item.birthDate || '',
       type: item.type || 'personal',
       note: item.note || '',
-      createdAt: new Date().toISOString(),
+      matrix: item.matrix ?? null,
+      createdAt: item.createdAt || new Date().toISOString(),
     },
     ...list,
   ];

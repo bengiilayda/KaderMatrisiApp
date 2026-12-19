@@ -10,11 +10,14 @@ import {
   TextInput,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../theme/colors';
 import { calculateDestinyMatrix } from '../utils/matrixCalculator';
-
-const STORAGE_KEY = '@kader_records';
+import {
+  getHistoryItems,
+  addHistoryItem,
+  updateHistoryItem,
+  deleteHistoryItem,
+} from '../utils/historyStorage';
 
 export default function HistoryScreen({ navigation }) {
   const [records, setRecords] = useState([]);
@@ -29,12 +32,8 @@ export default function HistoryScreen({ navigation }) {
   const [editNote, setEditNote] = useState('');
 
   const loadRecords = async () => {
-    try {
-      const data = await AsyncStorage.getItem(STORAGE_KEY);
-      setRecords(data ? JSON.parse(data) : []);
-    } catch (error) {
-      console.log('Kayit yukleme hatasi:', error);
-    }
+    const items = await getHistoryItems();
+    setRecords(items);
   };
 
   useFocusEffect(
@@ -43,16 +42,11 @@ export default function HistoryScreen({ navigation }) {
     }, [])
   );
 
-  const persistRecords = async (updated) => {
-    setRecords(updated);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  };
-
   const handleCreate = async () => {
     const cleanTitle = newTitle.trim();
     const cleanDate = newBirthDate.trim();
     if (!cleanTitle || !cleanDate) {
-      Alert.alert('Eksik Bilgi', 'Baslik ve dogum tarihi (GG.AA.YYYY) zorunludur.');
+      Alert.alert('Eksik Bilgi', 'Başlık ve doğum tarihi (GG.AA.YYYY) zorunludur.');
       return;
     }
 
@@ -67,15 +61,13 @@ export default function HistoryScreen({ navigation }) {
       }
     }
 
-    const item = {
-      id: String(Date.now()),
+    const updated = await addHistoryItem({
       title: cleanTitle,
       birthDate: cleanDate,
       note: newNote.trim(),
       matrix,
-    };
-
-    await persistRecords([item, ...records]);
+    });
+    setRecords(updated);
     setNewTitle('');
     setNewBirthDate('');
     setNewNote('');
@@ -83,14 +75,14 @@ export default function HistoryScreen({ navigation }) {
   };
 
   const handleDelete = (id) => {
-    Alert.alert('Kaydi Sil', 'Bu analizi silmek istedigine emin misin?', [
-      { text: 'Vazgec', style: 'cancel' },
+    Alert.alert('Kaydı Sil', 'Bu analizi silmek istediğine emin misin?', [
+      { text: 'Vazgeç', style: 'cancel' },
       {
         text: 'Sil',
         style: 'destructive',
         onPress: async () => {
-          const updated = records.filter((item) => item.id !== id);
-          await persistRecords(updated);
+          const updated = await deleteHistoryItem(id);
+          setRecords(updated);
         },
       },
     ]);
@@ -104,21 +96,20 @@ export default function HistoryScreen({ navigation }) {
 
   const handleUpdate = async () => {
     if (!editTitle.trim() || !editingItem) return;
-    const updated = records.map((item) =>
-      item.id === editingItem.id
-        ? { ...item, title: editTitle.trim(), note: editNote.trim() }
-        : item
-    );
-    await persistRecords(updated);
+    const updated = await updateHistoryItem(editingItem.id, {
+      title: editTitle.trim(),
+      note: editNote.trim(),
+    });
+    setRecords(updated);
     setEditingItem(null);
   };
 
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Text style={styles.headerTitle}>Kayitli Analizler</Text>
+        <Text style={styles.headerTitle}>Kayıtlı Analizler</Text>
         <TouchableOpacity style={styles.addBtn} onPress={() => setCreateVisible(true)}>
-          <Text style={styles.addBtnText}>+ Yeni Kayit</Text>
+          <Text style={styles.addBtnText}>+ Yeni Kayıt</Text>
         </TouchableOpacity>
       </View>
 
@@ -127,11 +118,12 @@ export default function HistoryScreen({ navigation }) {
         keyExtractor={(item, index) => String(item.id ?? index)}
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          <Text style={styles.emptyText}>Henuz kaydedilmis bir analiz yok.</Text>
+          <Text style={styles.emptyText}>Henüz kaydedilmiş bir analiz yok.</Text>
         }
         renderItem={({ item }) => (
           <View style={styles.card}>
             <TouchableOpacity
+              disabled={!item.matrix}
               onPress={() =>
                 navigation.navigate('Result', {
                   matrix: item.matrix,
@@ -150,7 +142,7 @@ export default function HistoryScreen({ navigation }) {
 
             <View style={styles.actions}>
               <TouchableOpacity style={styles.editBtn} onPress={() => openEditModal(item)}>
-                <Text style={styles.editText}>Duzenle</Text>
+                <Text style={styles.editText}>Düzenle</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDelete(item.id)}>
                 <Text style={styles.deleteText}>Sil</Text>
@@ -163,32 +155,32 @@ export default function HistoryScreen({ navigation }) {
       <Modal visible={createVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Yeni Analiz Kaydi</Text>
+            <Text style={styles.modalTitle}>Yeni Analiz Kaydı</Text>
             <TextInput
               style={styles.input}
               value={newTitle}
               onChangeText={setNewTitle}
-              placeholder="Baslik (or. Kendi Matrisim)"
+              placeholder="Başlık (ör. Kendi Matrisim)"
               placeholderTextColor={COLORS.textMuted}
             />
             <TextInput
               style={styles.input}
               value={newBirthDate}
               onChangeText={setNewBirthDate}
-              placeholder="Dogum Tarihi (GG.AA.YYYY)"
+              placeholder="Doğum Tarihi (GG.AA.YYYY)"
               placeholderTextColor={COLORS.textMuted}
             />
             <TextInput
               style={[styles.input, { height: 70 }]}
               value={newNote}
               onChangeText={setNewNote}
-              placeholder="Kisisel not (opsiyonel)..."
+              placeholder="Kişisel not (opsiyonel)..."
               placeholderTextColor={COLORS.textMuted}
               multiline
             />
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setCreateVisible(false)}>
-                <Text style={styles.cancelText}>Iptal</Text>
+                <Text style={styles.cancelText}>İptal</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={handleCreate}>
                 <Text style={styles.saveText}>Ekle</Text>
@@ -201,25 +193,25 @@ export default function HistoryScreen({ navigation }) {
       <Modal visible={Boolean(editingItem)} transparent animationType="fade">
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Kaydi Guncelle</Text>
+            <Text style={styles.modalTitle}>Kaydı Güncelle</Text>
             <TextInput
               style={styles.input}
               value={editTitle}
               onChangeText={setEditTitle}
-              placeholder="Baslik"
+              placeholder="Başlık"
               placeholderTextColor={COLORS.textMuted}
             />
             <TextInput
               style={[styles.input, { height: 70 }]}
               value={editNote}
               onChangeText={setEditNote}
-              placeholder="Kisisel not ekle..."
+              placeholder="Kişisel not ekle..."
               placeholderTextColor={COLORS.textMuted}
               multiline
             />
             <View style={styles.modalActions}>
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setEditingItem(null)}>
-                <Text style={styles.cancelText}>Iptal</Text>
+                <Text style={styles.cancelText}>İptal</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={handleUpdate}>
                 <Text style={styles.saveText}>Kaydet</Text>

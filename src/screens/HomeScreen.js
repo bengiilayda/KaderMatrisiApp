@@ -11,55 +11,27 @@ import {
 import StarfieldBackground from '../components/StarfieldBackground';
 import { COLORS } from '../theme/colors';
 import { calculateDestinyMatrix } from '../utils/matrixCalculator';
+import { fetchDailyCosmicQuote } from '../utils/cosmicQuoteService';
 
-const COSMIC_MESSAGES_TR = [
-  'Sorular sormaktan cekinme; merak bugun dogru kapiyi acar.',
-  'Sinirlarini netlestirdiginde hem enerjin hem iliskin sadelesir.',
-  'Acele etmek yerine ritmini koru; kucuk adimlar kalici sonuc verir.',
-  'Gecmisin yukunu analiz etmek icin degil, anlamak icin bak.',
-  'Sezgilerin gurultuden degil, sukunetten konusur.',
-  'Bugun bitirdigin tek bir is, yarin daginikligini toplar.',
-];
-
-function getDailyCosmicMessage() {
-  const now = new Date();
-  const dayKey =
-    now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
-  return COSMIC_MESSAGES_TR[dayKey % COSMIC_MESSAGES_TR.length];
-}
-
-export default function HomeScreen({ navigation, userName = 'Bengisu Ilayda' }) {
+export default function HomeScreen({ navigation, userName = 'Bengisu İlayda' }) {
   const [label, setLabel] = useState('');
   const [day, setDay] = useState('05');
   const [month, setMonth] = useState('01');
   const [year, setYear] = useState('2005');
-  const [cosmicMessage, setCosmicMessage] = useState(getDailyCosmicMessage);
+  const [cosmicMessage, setCosmicMessage] = useState(
+    'Bugün sezgilerinle mantığın arasındaki denge yeni bir kapı açabilir.'
+  );
   const [quoteSource, setQuoteSource] = useState('Yerel Yedek');
 
   useEffect(() => {
     let active = true;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3500);
-
-    fetch('https://zenquotes.io/api/today', { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!active || !Array.isArray(data) || !data[0]?.q) return;
-        setCosmicMessage(getDailyCosmicMessage());
-        setQuoteSource('API + TR Yedek');
-      })
-      .catch(() => {
-        if (active) {
-          setCosmicMessage(getDailyCosmicMessage());
-          setQuoteSource('Yerel Yedek');
-        }
-      })
-      .finally(() => clearTimeout(timer));
-
+    fetchDailyCosmicQuote().then((quote) => {
+      if (!active) return;
+      setCosmicMessage(quote.text);
+      setQuoteSource(quote.source === 'api+tr' ? 'API + TR Yedek' : 'Yerel Yedek');
+    });
     return () => {
       active = false;
-      clearTimeout(timer);
-      controller.abort();
     };
   }, []);
 
@@ -79,14 +51,14 @@ export default function HomeScreen({ navigation, userName = 'Bengisu Ilayda' }) 
       y < 1900 ||
       y > 2100
     ) {
-      Alert.alert('Tarih Hatasi', 'Lutfen gecerli bir Gun, Ay ve Yil gir.');
+      Alert.alert('Tarih Hatası', 'Lütfen geçerli bir Gün, Ay ve Yıl gir.');
       return;
     }
 
     const matrix = calculateDestinyMatrix(d, m, y);
     navigation.navigate('Result', {
       title: label.trim() || 'Kendi Matrisim',
-      birthDate: String(d).padStart(2, '0') + '.' + String(m).padStart(2, '0') + '.' + y,
+      birthDate: `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`,
       matrix,
     });
   };
@@ -96,32 +68,32 @@ export default function HomeScreen({ navigation, userName = 'Bengisu Ilayda' }) 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.headerTitle}>Kaderim</Text>
 
-        <Text style={styles.greeting}>Merhaba, {userName}</Text>
+        <Text style={styles.greeting}>Merhaba, {userName} ✨</Text>
         <Text style={styles.subtitle}>
-          Dogum tarihini girerek Kader Matrisini hesapla.
+          Doğum tarihini girerek Kader Matrisini hesapla.
         </Text>
 
         <View style={styles.quoteCard}>
           <View style={styles.quoteHeader}>
-            <Text style={styles.quoteTitle}>Gunun Kozmik Mesaji</Text>
+            <Text style={styles.quoteTitle}>✦ Günün Kozmik Mesajı</Text>
             <Text style={styles.quoteSource}>{quoteSource}</Text>
           </View>
           <Text style={styles.quoteText}>"{cosmicMessage}"</Text>
         </View>
 
         <View style={styles.formCard}>
-          <Text style={styles.inputLabel}>Kisi / Analiz Adi</Text>
+          <Text style={styles.inputLabel}>Kişi / Analiz Adı</Text>
           <TextInput
             style={styles.input}
             value={label}
             onChangeText={setLabel}
-            placeholder="Orn: Kendi Matrisim"
+            placeholder="Örn: Kendi Matrisim"
             placeholderTextColor={COLORS.textMuted}
           />
 
           <View style={styles.dmyRow}>
             <View style={styles.dmyCol}>
-              <Text style={styles.inputLabel}>Gun</Text>
+              <Text style={styles.inputLabel}>Gün</Text>
               <TextInput
                 style={styles.input}
                 value={day}
@@ -145,7 +117,7 @@ export default function HomeScreen({ navigation, userName = 'Bengisu Ilayda' }) 
               />
             </View>
             <View style={[styles.dmyCol, styles.yearCol]}>
-              <Text style={styles.inputLabel}>Yil</Text>
+              <Text style={styles.inputLabel}>Yıl</Text>
               <TextInput
                 style={styles.input}
                 value={year}
@@ -169,9 +141,19 @@ export default function HomeScreen({ navigation, userName = 'Bengisu Ilayda' }) 
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 36 },
-  headerTitle: { fontSize: 22, fontWeight: 'bold', color: COLORS.text, marginBottom: 14 },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 14,
+  },
   greeting: { fontSize: 24, fontWeight: 'bold', color: COLORS.text },
-  subtitle: { color: COLORS.textMuted, fontSize: 13, marginTop: 4, marginBottom: 14 },
+  subtitle: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    marginTop: 4,
+    marginBottom: 14,
+  },
   quoteCard: {
     backgroundColor: 'rgba(28, 20, 51, 0.92)',
     borderRadius: 14,
@@ -180,7 +162,12 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     marginBottom: 16,
   },
-  quoteHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
+  quoteHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
   quoteTitle: { color: '#D6BCFA', fontWeight: '700', fontSize: 13.5 },
   quoteSource: { color: COLORS.textMuted, fontSize: 11 },
   quoteText: { color: COLORS.text, fontStyle: 'italic', fontSize: 13.5 },
